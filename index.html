@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>نظام إدارة المخازن والمكبس</title>
+<style>
+:root{font-family:Tahoma,Arial,sans-serif;color:#172033;background:#f4f6fa}
+*{box-sizing:border-box}body{margin:0}.top{background:#14233b;color:white;padding:18px 24px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:21px;margin:0}.sub{font-size:12px;color:#cbd5e1;margin-top:6px}
+main{max-width:1100px;margin:28px auto;padding:0 16px}.panel,.tile{background:white;border:1px solid #e4e9f1;border-radius:14px;padding:20px;box-shadow:0 4px 18px #1720330a}
+.login{max-width:440px;margin:60px auto}.login h2{margin-top:0}label{display:block;margin:12px 0 6px;font-size:13px}
+input{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:8px;font:inherit}
+button{border:0;border-radius:8px;padding:11px 16px;background:#176b52;color:white;font:inherit;cursor:pointer;margin-top:12px}
+button.secondary{background:#e8eef5;color:#1d3557}.msg{margin-top:12px;font-size:13px;color:#475569}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-top:18px}
+.tile{min-height:115px;text-align:right;cursor:pointer}.tile strong{display:block;font-size:17px;margin-bottom:9px}.tile span{font-size:12px;color:#64748b}
+.hidden{display:none}.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+footer{text-align:center;color:#64748b;font-size:12px;padding:28px}
+</style>
+</head>
+<body>
+<header class="top"><div><h1>نظام إدارة المخازن والمكبس</h1><div class="sub">إدارة الخامات · أوامر تشغيل المكبس · الإضافات · الصرف · التقارير</div></div><div class="bar"><span id="who"></span><button id="logout" class="secondary hidden">تسجيل خروج</button></div></header>
+<main>
+<section id="login" class="panel login">
+<h2>تسجيل الدخول</h2>
+<p>استخدم حساب المستخدم المسجل في Supabase.</p>
+<label>البريد الإلكتروني</label><input id="email" type="email" autocomplete="username" placeholder="name@example.com">
+<label>كلمة المرور</label><input id="password" type="password" autocomplete="current-password" placeholder="كلمة المرور">
+<button id="loginBtn">دخول</button><div id="loginMsg" class="msg">لو دي أول مرة، أنشئ المستخدم من Authentication داخل Supabase.</div>
+</section>
+<section id="home" class="hidden">
+<div class="panel"><h2>لوحة التحكم</h2><p>تم تسجيل الدخول. اختار القسم المطلوب.</p><div id="connection" class="msg">جاري فحص الاتصال...</div></div>
+<div class="grid">
+<div class="tile"><strong>أمر تشغيل المكبس</strong><span>أمر واحد يحتوي عدة أصناف</span></div>
+<div class="tile"><strong>استلام المكبوس</strong><span>تسجيل الكمية المستلمة فعليًا</span></div>
+<div class="tile"><strong>الصرف</strong><span>صرف للمشروع أو العميل</span></div>
+<div class="tile"><strong>الإضافة المخزنية</strong><span>إضافة أصناف للمخازن</span></div>
+<div class="tile"><strong>مخزن الخامة</strong><span>الأرصدة وحركة الأصناف</span></div>
+<div class="tile"><strong>مخزن المكبوس</strong><span>الأرصدة حسب المشروع والأمر</span></div>
+<div class="tile"><strong>التقارير</strong><span>حركة المخزون والتشغيل</span></div>
+<div class="tile"><strong>الأصناف والأكواد</strong><span>دليل الأصناف وحد الطلب</span></div>
+<div class="tile"><strong>المستخدمون والصلاحيات</strong><span>إدارة الوصول للنظام</span></div>
+</div>
+<div class="panel" style="margin-top:16px"><b>تنبيه:</b> دي النسخة الأولى لواجهة الدخول ولوحة التحكم. شاشات المعاملات وربطها بجداول المخزون هتتضاف بعد مطابقة أسماء الأعمدة وسياسات الصلاحيات في قاعدة البيانات.</div>
+</section>
+</main>
+<footer>نسخة أولية — احفظ بياناتك بانتظام من Supabase ولا تشارك مفاتيح Secret.</footer>
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const SUPABASE_URL = 'https://wogmelhwnrfydhluhrdm.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_vXKooRsuf5mCJN4umNzziA_7baOScsk';
+const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+const $ = id => document.getElementById(id);
+function showSession(session){
+  const signedIn = !!session;
+  $('login').classList.toggle('hidden',signedIn);
+  $('home').classList.toggle('hidden',!signedIn);
+  $('logout').classList.toggle('hidden',!signedIn);
+  $('who').textContent = session?.user?.email || '';
+}
+$('loginBtn').addEventListener('click',async()=>{
+  $('loginMsg').textContent='جاري تسجيل الدخول...';
+  const {error}=await supabase.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});
+  $('loginMsg').textContent=error ? 'تعذر الدخول: '+error.message : 'تم الدخول.';
+});
+$('logout').addEventListener('click',()=>supabase.auth.signOut());
+supabase.auth.onAuthStateChange((_event,session)=>showSession(session));
+const {data:{session}}=await supabase.auth.getSession(); showSession(session);
+if(session){
+ const {error}=await supabase.from('user_profiles').select('user_id').limit(1);
+ $('connection').textContent=error ? 'تسجيل الدخول يعمل، لكن فحص جدول user_profiles يحتاج مراجعة إعدادات قاعدة البيانات/الصلاحيات.' : 'الاتصال بقاعدة البيانات يعمل.';
+}
+</script>
+</body></html>
