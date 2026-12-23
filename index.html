@@ -64,8 +64,22 @@ $('loginBtn').addEventListener('click',async()=>{
   $('loginMsg').textContent=error ? 'تعذر الدخول: '+error.message : 'تم الدخول.';
 });
 $('logout').addEventListener('click',()=>supabase.auth.signOut());
-supabase.auth.onAuthStateChange((_event,session)=>showSession(session));
-const {data:{session}}=await supabase.auth.getSession(); showSession(session);
+supabase.auth.onAuthStateChange((event, session) => {
+  showSession(session);
+
+  if (event === 'PASSWORD_RECOVERY') {
+    setTimeout(async () => {
+      const newPassword = prompt('اكتب كلمة المرور الجديدة:');
+      if (!newPassword) return;
+
+      const { error } = await supabase.auth.updateUser({
+        password: newPassword
+      });
+
+      alert(error ? error.message : 'تم تغيير كلمة المرور بنجاح');
+    }, 500);
+  }
+});const {data:{session}}=await supabase.auth.getSession(); showSession(session);
 if(session){
  const {error}=await supabase.from('user_profiles').select('user_id').limit(1);
  $('connection').textContent=error ? 'تسجيل الدخول يعمل، لكن فحص جدول user_profiles يحتاج مراجعة إعدادات قاعدة البيانات/الصلاحيات.' : 'الاتصال بقاعدة البيانات يعمل.';
